@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Login</title>
+  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+  <div class="auth-box fade-up">
+    <h2>Admin Login</h2>
+    <input id="adminUser" placeholder="Admin Username">
+    <input id="adminPass" type="password" placeholder="Password">
+    <button onclick="adminLogin()">Login</button>
+    <p style="margin-top: 14px;">
+      <a href="admin-request.html">Request Admin Access</a>
+    </p>
+  </div>
+
+  <script>
+    async function adminLogin() {
+      let username = document.getElementById("adminUser").value;
+      let password = document.getElementById("adminPass").value;
+
+      let res = await fetch("http://localhost:3000/admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
+      let data = await res.json();
+      alert(data.message);
+
+      if (data.token) {
+        localStorage.setItem("adminToken", data.token);
+        localStorage.setItem("adminUsername", data.username);
+        window.location = "index.html";
+      }
+    }
+  </script>
+</body>
+</html>

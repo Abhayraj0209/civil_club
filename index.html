@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Civil Club</title>
+  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+  <div class="navbar fade-down">
+    <div class="brand">
+      <img src="images/logo.png" alt="Civil Club Logo" class="brand-logo">
+      <span class="brand-text">Civil Create Club</span>
+    </div>
+
+    <div class="top-right">
+      <div id="currentUserBox"></div>
+      <div class="menu-icon" onclick="toggleMenu()">☰</div>
+    </div>
+  </div>
+
+  <div id="menu" class="side-menu">
+    <div id="menuUserArea" class="menu-user"></div>
+
+    <a href="index.html">🏠 Home</a>
+    <a href="notes.html">📘 Notes</a>
+    <a href="events.html">📅 Events</a>
+    <a href="gallery.html">🏆 Achievements</a>
+
+    <hr>
+
+    <div id="authLinks"></div>
+  </div>
+
+  <div id="overlay" class="overlay" onclick="closeMenu()"></div>
+
+  <div class="hero fade-up">
+  <h1 id="heroTitleText">Welcome to Civil Engineering Club</h1>
+  <!-- <p id="heroSubtitleText">Official Admin Managed Club Portal</p> -->
+</div>
+
+  <section class="main-section">
+    <div class="notice-box fade-up" id="notice-section">
+      <h2>Upcoming / Current Notices</h2>
+      <div id="noticeSlider" class="slider-content">Loading notices...</div>
+    </div>
+
+    <div class="gallery-box fade-up" id="gallery-section">
+      <h2>Past Events / Achievements</h2>
+      <div class="gallery-slider">
+        <img id="galleryImage" src="" alt="Gallery">
+        <div id="galleryTitle" class="gallery-title"></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function toggleMenu() {
+      document.getElementById("menu").style.right = "0";
+      document.getElementById("overlay").style.display = "block";
+    }
+
+    function closeMenu() {
+      document.getElementById("menu").style.right = "-270px";
+      document.getElementById("overlay").style.display = "none";
+    }
+
+    const adminUser = localStorage.getItem("adminUsername");
+    const adminToken = localStorage.getItem("adminToken");
+
+    const currentUserBox = document.getElementById("currentUserBox");
+    const menuUserArea = document.getElementById("menuUserArea");
+    const authLinks = document.getElementById("authLinks");
+
+    if (adminUser && adminToken) {
+      currentUserBox.innerHTML = `<div class="current-user">👤 ${adminUser}</div>`;
+      menuUserArea.innerHTML = `Logged in as <b>${adminUser}</b>`;
+
+      authLinks.innerHTML = `
+        <a href="admin.html">👑 Admin Panel</a>
+        <a href="#" onclick="logout()">🚪 Logout</a>
+      `;
+    } else {
+      currentUserBox.innerHTML = ``;
+      menuUserArea.innerHTML = `Admin Access Only`;
+
+      authLinks.innerHTML = `
+        <a href="admin-login.html">👑 Admin Login</a>
+        <a href="admin-request.html">📝 Request Admin Access</a>
+      `;
+    }
+
+    function logout() {
+      localStorage.removeItem("adminUsername");
+      localStorage.removeItem("adminToken");
+      window.location = "index.html";
+    }
+
+    let notices = [];
+    let noticeIndex = 0;
+
+    fetch("http://localhost:3000/notices")
+      .then(res => res.json())
+      .then(data => {
+        notices = data;
+        if (notices.length > 0) {
+          showNotice();
+          setInterval(showNotice, 4000);
+        } else {
+          document.getElementById("noticeSlider").innerHTML = "No notices available.";
+        }
+      });
+
+    function showNotice() {
+      const box = document.getElementById("noticeSlider");
+      box.classList.remove("show");
+      setTimeout(() => {
+        const n = notices[noticeIndex];
+        box.innerHTML = `
+          <h3>${n.title}</h3>
+          <p>${n.content}</p>
+          <span class="notice-tag">${n.type}</span>
+        `;
+        box.classList.add("show");
+        noticeIndex = (noticeIndex + 1) % notices.length;
+      }, 250);
+    }
+
+    let galleryItems = [];
+    let galleryIndex = 0;
+
+    fetch("http://localhost:3000/gallery")
+      .then(res => res.json())
+      .then(data => {
+        galleryItems = data;
+        if (galleryItems.length > 0) {
+          showGallery();
+          setInterval(showGallery, 3000);
+        } else {
+          document.getElementById("galleryTitle").innerText = "No images uploaded yet.";
+        }
+      });
+
+    function showGallery() {
+      const img = document.getElementById("galleryImage");
+      const title = document.getElementById("galleryTitle");
+      const item = galleryItems[galleryIndex];
+
+      img.style.opacity = 0;
+      title.style.opacity = 0;
+
+      setTimeout(() => {
+        img.src = "http://localhost:3000/uploads/" + item.image;
+        title.innerText = item.title + " (" + item.category + ")";
+        img.style.opacity = 1;
+        title.style.opacity = 1;
+        galleryIndex = (galleryIndex + 1) % galleryItems.length;
+      }, 250);
+    }
+     fetch("http://localhost:3000/site-content")
+    .then(res => res.json())
+    .then(data => {
+      if (data) {
+        document.getElementById("heroTitleText").innerText = data.hero_title || "Welcome to Civil Engineering Club";
+        document.getElementById("heroSubtitleText").innerText = data.hero_subtitle || "Official Admin Managed Club Portal";
+      }
+    });
+  </script>
+</body>
+</html>

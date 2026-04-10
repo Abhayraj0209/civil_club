@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+  <div class="auth-box fade-up admin-panel-box">
+    <h2>👑 Admin Control Panel</h2>
+
+    <h3>Edit Home Page</h3>
+    <input id="heroTitle" placeholder="Hero Title">
+    <input id="heroSubtitle" placeholder="Hero Subtitle">
+    <button onclick="updateHomePage()">Update Home Page</button>
+
+    <hr>
+
+    <h3>Add Notice</h3>
+    <input id="noticeTitle" placeholder="Notice Title">
+    <textarea id="noticeContent" placeholder="Notice Content"></textarea>
+    <select id="noticeType">
+      <option value="upcoming">Upcoming</option>
+      <option value="current">Current</option>
+    </select>
+    <button onclick="addNotice()">Add Notice</button>
+
+    <hr>
+
+    <h3>Upload Past Event / Achievement</h3>
+    <input id="galleryTitleInput" placeholder="Image Title">
+    <select id="galleryCategory">
+      <option value="past_event">Past Event</option>
+      <option value="achievement">Achievement</option>
+    </select>
+    <input type="file" id="galleryImageInput">
+    <button onclick="uploadGallery()">Upload Image</button>
+
+    <hr>
+
+    <h3>Pending Admin Requests</h3>
+    <div id="requestsList"></div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("adminToken");
+
+    if (!token) {
+      alert("Admin login required");
+      window.location = "admin-login.html";
+    }
+
+    fetch("http://localhost:3000/admin-check", {
+      headers: {
+        authorization: "Bearer " + token
+      }
+    })
+    .then(res => {
+      if (!res.ok) throw new Error("Unauthorized");
+      return res.json();
+    })
+    .catch(() => {
+      alert("Unauthorized");
+      window.location = "admin-login.html";
+    });
+
+    fetch("http://localhost:3000/site-content")
+      .then(res => res.json())
+      .then(data => {
+        if (data) {
+          document.getElementById("heroTitle").value = data.hero_title || "";
+          document.getElementById("heroSubtitle").value = data.hero_subtitle || "";
+        }
+      });
+
+    async function updateHomePage() {
+      const hero_title = document.getElementById("heroTitle").value;
+      const hero_subtitle = document.getElementById("heroSubtitle").value;
+
+      const res = await fetch("http://localhost:3000/update-site-content", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authorization: "Bearer " + token
+        },
+        body: JSON.stringify({ hero_title, hero_subtitle })
+      });
+
+      const data = await res.json();
+      alert(data.message);
+    }
+
+    async function addNotice() {
+      const title = document.getElementById("noticeTitle").value;
+      const content = document.getElementById("noticeContent").value;
+      const type = document.getElementById("noticeType").value;
+
+      const res = await fetch("http://localhost:3000/add-notice", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authorization: "Bearer " + token
+        },
+        body: JSON.stringify({ title, content, type })
+      });
+
+      const data = await res.json();
+      alert(data.message);
+    }
+
+    async function uploadGallery() {
+      const title = document.getElementById("galleryTitleInput").value;
+      const category = document.getElementById("galleryCategory").value;
+      const image = document.getElementById("galleryImageInput").files[0];
+
+      let formData = new FormData();
+      formData.append("title", title);
+      formData.append("category", category);
+      formData.append("image", image);
+
+      const res = await fetch("http://localhost:3000/add-gallery", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + token
+        },
+        body: formData
+      });
+
+      const data = await res.json();
+      alert(data.message);
+    }
+
+    async function loadRequests() {
+      const res = await fetch("http://localhost:3000/admin-requests", {
+        headers: {
+          authorization: "Bearer " + token
+        }
+      });
+
+      const data = await res.json();
+      const list = document.getElementById("requestsList");
+
+      if (!data.length) {
+        list.innerHTML = "<p>No pending requests.</p>";
+        return;
+      }
+
+      list.innerHTML = data.map(req => `
+        <div class="request-card">
+          <p><b>Username:</b> ${req.username}</p>
+          <p><b>Reason:</b> ${req.reason || "No reason"}</p>
+          <button onclick="approveRequest(${req.id})">Approve</button>
+          <button onclick="rejectRequest(${req.id})" class="reject-btn">Reject</button>
+        </div>
+      `).join("");
+    }
+
+    async function approveRequest(id) {
+      const res = await fetch("http://localhost:3000/approve-admin/" + id, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + token
+        }
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      loadRequests();
+    }
+
+    async function rejectRequest(id) {
+      const res = await fetch("http://localhost:3000/reject-admin/" + id, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + token
+        }
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      loadRequests();
+    }
+
+    loadRequests();
+  </script>
+</body>
+</html>

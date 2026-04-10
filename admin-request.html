@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Request Admin Access</title>
+  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+  <div class="auth-box fade-up">
+    <h2>Request Admin Access</h2>
+    <input id="reqUser" placeholder="Choose Username">
+    <input id="reqPass" type="password" placeholder="Choose Password">
+    <textarea id="reqReason" placeholder="Why do you need admin access?"></textarea>
+    <button onclick="requestAccess()">Submit Request</button>
+    <p style="margin-top: 14px;">
+      <a href="admin-login.html">Back to Admin Login</a>
+    </p>
+  </div>
+
+  <script>
+    async function requestAccess() {
+      const username = document.getElementById("reqUser").value;
+      const password = document.getElementById("reqPass").value;
+      const reason = document.getElementById("reqReason").value;
+
+      const res = await fetch("http://localhost:3000/admin-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password, reason })
+      });
+
+      const data = await res.json();
+      alert(data.message);
+    }
+  </script>
+</body>
+</html>
